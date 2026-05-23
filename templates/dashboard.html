@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex flex-col lg:flex-row gap-8 mt-4">
+    
+    <!-- Left Column: Task Ingestion Form -->
+    <div class="lg:w-1/3 bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-fit">
+        <h2 class="text-xl font-bold mb-5 text-gray-800 border-b pb-2">➕ Add New Task</h2>
+        <form action="{{ url_for('add_task') }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Task Title</label>
+                <input type="text" name="title" required placeholder="e.g., Design Event Poster" class="w-full rounded-md border-gray-300 shadow-sm focus:border-yellow-500 focus:ring-yellow-500 p-2 border bg-gray-50">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Assigned Committee</label>
+                <select name="committee" class="w-full rounded-md border-gray-300 shadow-sm focus:border-yellow-500 focus:ring-yellow-500 p-2 border bg-gray-50">
+                    <option value="Creatives">Creatives</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Logistics">Logistics</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Secretariat">Secretariat</option>
+                </select>
+            </div>
+            
+            <div class="flex gap-4">
+                <div class="w-1/2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Urgency (1-10)</label>
+                    <input type="number" name="urgency" min="1" max="10" required class="w-full rounded-md border-gray-300 shadow-sm p-2 border bg-gray-50">
+                </div>
+                <div class="w-1/2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Deadline</label>
+                    <input type="date" name="deadline" required class="w-full rounded-md border-gray-300 shadow-sm p-2 border bg-gray-50">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Description / SOPs</label>
+                <textarea name="description" rows="3" class="w-full rounded-md border-gray-300 shadow-sm p-2 border bg-gray-50"></textarea>
+            </div>
+            
+            <button type="submit" class="w-full mt-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-2.5 px-4 rounded-lg shadow transition-colors">
+                Route to Triage
+            </button>
+        </form>
+    </div>
+
+    <!-- Right Column: Priority Swimlanes -->
+    <div class="lg:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- 🔥 Urgent Priority Swimlane -->
+        <div class="bg-red-50/50 p-5 rounded-xl border border-red-100">
+            <h3 class="text-lg font-bold text-red-800 mb-4 flex justify-between items-center">
+                <span>🔥 Urgent Priority</span>
+                <span class="bg-red-200 text-red-800 text-xs px-2.5 py-1 rounded-full font-bold">{{ swimlanes['Urgent']|length }}</span>
+            </h3>
+            <div class="space-y-4">
+                {% for task in swimlanes['Urgent'] %}
+                <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500 relative">
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-bold text-gray-900 leading-tight pr-4">{{ task.title }}</h4>
+                        <span class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded font-medium shadow-sm">{{ task.committee }}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 line-clamp-2">{{ task.description }}</p>
+                    <div class="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-medium text-gray-500">
+                        <span class="bg-red-100 text-red-700 px-2 py-0.5 rounded">Level {{ task.urgency }}</span>
+                        <span>Due: {{ task.deadline }}</span>
+                    </div>
+                    <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" class="mt-3">
+                        <button type="submit" class="w-full bg-gray-50 border border-gray-200 hover:bg-green-50 hover:text-green-700 hover:border-green-300 text-gray-600 py-1.5 rounded-md text-sm font-bold transition-all">Mark as Completed</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="text-center py-8 text-sm text-gray-400 italic bg-white/50 rounded-lg border border-dashed border-gray-200">
+                    No urgent tasks currently.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ⏳ Standard Pending Swimlane -->
+        <div class="bg-blue-50/50 p-5 rounded-xl border border-blue-100">
+            <h3 class="text-lg font-bold text-blue-800 mb-4 flex justify-between items-center">
+                <span>⏳ Standard Pipeline</span>
+                <span class="bg-blue-200 text-blue-800 text-xs px-2.5 py-1 rounded-full font-bold">{{ swimlanes['Pending']|length }}</span>
+            </h3>
+            <div class="space-y-4">
+                {% for task in swimlanes['Pending'] %}
+                <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-400">
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-bold text-gray-900 leading-tight pr-4">{{ task.title }}</h4>
+                        <span class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded font-medium shadow-sm">{{ task.committee }}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 line-clamp-2">{{ task.description }}</p>
+                    <div class="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center text-xs font-medium text-gray-500">
+                        <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Level {{ task.urgency }}</span>
+                        <span>Due: {{ task.deadline }}</span>
+                    </div>
+                    <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" class="mt-3">
+                        <button type="submit" class="w-full bg-gray-50 border border-gray-200 hover:bg-green-50 hover:text-green-700 hover:border-green-300 text-gray-600 py-1.5 rounded-md text-sm font-bold transition-all">Mark as Completed</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="text-center py-8 text-sm text-gray-400 italic bg-white/50 rounded-lg border border-dashed border-gray-200">
+                    No pending tasks currently.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
